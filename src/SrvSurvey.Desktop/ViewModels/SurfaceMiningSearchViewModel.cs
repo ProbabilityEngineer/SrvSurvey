@@ -105,10 +105,16 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
     private string connector = "Single";
     private IReadOnlyList<SurfaceBodyLine> visibleBodies;
 
-    public SurfaceMiningSystemRowViewModel(string system, double distanceLy, IReadOnlyList<SurfaceBodyLine> bodies)
+    public SurfaceMiningSystemRowViewModel(
+        string system,
+        double distanceLy,
+        IReadOnlyList<SurfaceBodyLine> bodies,
+        string powerState = ""
+    )
     {
         System = system;
         DistanceLy = distanceLy;
+        PowerState = powerState;
         Bodies = bodies;
         visibleBodies = bodies.Count > 0 ? [bodies[0]] : [];
         ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
@@ -116,6 +122,7 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
 
     public string System { get; }
     public double DistanceLy { get; }
+    public string PowerState { get; }
     public string Distance =>
         DistanceLy < double.MaxValue ? DistanceLy.ToString("0.0", CultureInfo.CurrentCulture) + " ly" : "";
     public IReadOnlyList<SurfaceBodyLine> Bodies { get; }
@@ -335,7 +342,11 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         SellDistanceSortCommand = new WorkspaceCommand(ToggleSellDistanceSort);
         BestStationSortCommand = new WorkspaceCommand(ToggleBestStationSort);
         PropertyChanged += RestoreWhenFiltersChange;
-        Materials.Selected.CollectionChanged += (_, _) => TryRestoreCachedResults();
+        Materials.Selected.CollectionChanged += (_, _) =>
+        {
+            SaveFilterState();
+            TryRestoreCachedResults();
+        };
     }
 
     public MiningChipBoxViewModel Materials { get; } =
@@ -431,7 +442,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         }
     }
 
-    public void Reset() =>
+    public void Reset()
+    {
         session.Reset(() =>
         {
             Materials.Selected.Clear();
@@ -450,6 +462,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             Rows = [];
             Status = IdleStatus;
         });
+        SaveFilterState();
+    }
 
     public void ClearResults()
     {
@@ -464,14 +478,84 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         cache.HideIrrelevantMaterialTagsChanged += SyncHideIrrelevantTags;
         HideIrrelevantTagsChanged = value => cache.HideIrrelevantMaterialTags = value;
         HideIrrelevantMaterialTags = cache.HideIrrelevantMaterialTags;
-        if (restoreLast && session.LoadLast() is { } last)
+        if (restoreLast)
         {
-            RestoreSnapshot(last, restoreFilters: true);
-            if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+            if (session.LoadLast() is { } last)
             {
-                ClearResults();
+                RestoreSnapshotCore(last, restoreFilters: true);
+                if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+                {
+                    ClearResults();
+                }
+            }
+
+            if (
+                PersistFilterState
+                && cache.Load<SurfaceMiningFilterState>(workspace + "-filters", "current") is { } savedFilters
+            )
+            {
+                session.Restore(() => ApplyFilterState(savedFilters));
+                if (!string.IsNullOrWhiteSpace(Reference))
+                {
+                    session.Reference.Pin();
+                }
+
+                if (session.AcceptedResult is null || session.AcceptedResult.FilterKey != session.FilterKey())
+                {
+                    TryRestoreCachedResults();
+                }
             }
         }
+    }
+
+    private bool PersistFilterState => session.Workspace == "surface";
+
+    private SurfaceMiningFilterState ExportFilterState() =>
+        new(
+            Reference,
+            ForceIncludeReference,
+            Radius,
+            MineSellRadius,
+            ResultLimit,
+            Materials.Selected.ToArray(),
+            PadSize,
+            Volcanism,
+            PowerplayPower,
+            PowerplayObjective,
+            SystemState,
+            MinimumDemand,
+            MaximumDemand
+        );
+
+    private void ApplyFilterState(SurfaceMiningFilterState state)
+    {
+        Reference = state.Reference;
+        ForceIncludeReference = state.ForceIncludeReference;
+        Radius = state.Radius;
+        MineSellRadius = state.MineSellRadius;
+        ResultLimit = state.ResultLimit;
+        Materials.Selected.Clear();
+        foreach (string material in state.Materials)
+        {
+            Materials.Selected.Add(material);
+        }
+        PadSize = state.PadSize;
+        Volcanism = state.Volcanism;
+        PowerplayPower = state.PowerplayPower;
+        PowerplayObjective = state.PowerplayObjective;
+        SystemState = state.SystemState;
+        MinimumDemand = state.MinimumDemand;
+        MaximumDemand = state.MaximumDemand;
+    }
+
+    private void SaveFilterState()
+    {
+        if (!PersistFilterState || session.IsRestoring || session.Store is null)
+        {
+            return;
+        }
+
+        session.Store.Save(session.Workspace + "-filters", "current", ExportFilterState());
     }
 
     private void SyncHideIrrelevantTags(bool value) => HideIrrelevantMaterialTags = value;
@@ -499,7 +583,16 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             SurfaceSearchVersion = 1,
         };
 
-    public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
+    public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters)
+    {
+        RestoreSnapshotCore(snapshot, restoreFilters);
+        if (restoreFilters)
+        {
+            SaveFilterState();
+        }
+    }
+
+    private void RestoreSnapshotCore(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
         session.RestoreResult(
             snapshot,
             () =>
@@ -606,6 +699,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MaximumDemand)
         )
         {
+            SaveFilterState();
             TryRestoreCachedResults();
         }
     }
@@ -1092,7 +1186,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 group.First().Body.DistanceLy ?? double.MaxValue,
                 group
                     .Select(body => new SurfaceBodyLine(body.Codes, BodyDetails(body.Body), match.StationCodes))
-                    .ToArray()
+                    .ToArray(),
+                match.MiningSystemPowerStates.GetValueOrDefault(group.Key) ?? ""
             ))
             .ToArray();
         var row = new SurfaceSellRowViewModel(

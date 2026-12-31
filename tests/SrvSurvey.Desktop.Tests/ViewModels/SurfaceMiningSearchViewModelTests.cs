@@ -1015,6 +1015,93 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public void AllSurfaceMiningFiltersPersistAcrossRestartsWithoutRunningSearch()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        try
+        {
+            using var handler = new SurfaceHandler();
+            var cache = new MiningSearchResultCache(directory);
+
+            using (SurfaceMiningSearchViewModel first = Create(handler))
+            {
+                first.ConfigureCache(cache);
+                first.Reference = "Kamadhenu";
+                first.ForceIncludeReference = true;
+                first.Radius = 75;
+                first.MineSellRadius = 25;
+                first.ResultLimit = 4;
+                first.Materials.Add("Monazite");
+                first.PadSize = "Large";
+                first.Volcanism = "Metallic Magma";
+                first.PowerplayPower = "Arissa Lavigny-Duval";
+                first.PowerplayObjective = "Acquire";
+                first.SystemState = "Boom";
+                first.MinimumDemand = 1500;
+                first.LimitMaximumDemand = false;
+            }
+
+            using SurfaceMiningSearchViewModel reopened = Create(handler);
+            reopened.ConfigureCache(cache);
+
+            Assert.Equal("Kamadhenu", reopened.Reference);
+            Assert.True(reopened.ForceIncludeReference);
+            Assert.Equal(75, reopened.Radius);
+            Assert.Equal(25, reopened.MineSellRadius);
+            Assert.Equal(4, reopened.ResultLimit);
+            Assert.Contains("Monazite", reopened.Materials.Selected);
+            Assert.Equal("Large", reopened.PadSize);
+            Assert.Equal("Metallic Magma", reopened.Volcanism);
+            Assert.Equal("Arissa Lavigny-Duval", reopened.PowerplayPower);
+            Assert.Equal("Acquire", reopened.PowerplayObjective);
+            Assert.Equal("Boom", reopened.SystemState);
+            Assert.Equal(1500, reopened.MinimumDemand);
+            Assert.Equal(0, reopened.MaximumDemand);
+            Assert.False(reopened.LimitMaximumDemand);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void AcquireMiningNodeShowsPowerStateAndSelectedSellDistance()
+    {
+        var body = new SurfaceBodyLine(["MNZ"], "A 1: Rocky body, 0.25 g, 420 ls", new HashSet<string>(["MNZ"]));
+        var rowA = new SurfaceSellRowViewModel(
+            "Sell Alpha",
+            "10 ly",
+            [],
+            [new SurfaceMiningSystemRowViewModel("Miner One", 14.2, [body], "Fortified")],
+            10,
+            500_000
+        );
+        var rowB = new SurfaceSellRowViewModel(
+            "Sell Beta",
+            "15 ly",
+            [],
+            [new SurfaceMiningSystemRowViewModel("Miner One", 19.6, [body], "Fortified")],
+            15,
+            450_000
+        );
+
+        PowerplayAcquireClusterViewModel cluster = Assert.Single(PowerplayAcquireClusterViewModel.Group([rowA, rowB]));
+        PowerplayAcquireMiningNode node = Assert.Single(cluster.VisibleMiningSystems);
+        Assert.Equal("Fortified • 14.2 ly", node.Subtitle);
+        Assert.True(node.HasSubtitle);
+
+        cluster.SellNodes[1].SelectCommand.Execute(null);
+        Assert.Equal("Fortified • 19.6 ly", node.Subtitle);
+
+        SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
+        Assert.Equal("Fortified", restored.Systems[0].PowerState);
+    }
+
+    [Fact]
     public async Task FiltersEditedDuringSearchDoNotBecomeTheCacheIdentityOfTheOldResults()
     {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());

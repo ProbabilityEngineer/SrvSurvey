@@ -41944,6 +41944,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ExplorationNotableTagViewModel.cs"
   },
   {
+    "Text": "NSAppleEventManager",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/App.axaml.cs"
+  },
+  {
     "Text": "NSP",
     "IsFormat": false,
     "SourceKinds": [
@@ -85243,6 +85251,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
   },
   {
+    "Text": "current",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
+  },
+  {
     "Text": "custom-openvr",
     "IsFormat": false,
     "SourceKinds": [
@@ -93934,6 +93950,14 @@
       "core"
     ],
     "FirstSource": "src/SrvSurvey.Core/Journeys/JourneyJournalHistoryReader.cs"
+  },
+  {
+    "Text": "{0}-filters",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
   },
   {
     "Text": "{0}.desktop",

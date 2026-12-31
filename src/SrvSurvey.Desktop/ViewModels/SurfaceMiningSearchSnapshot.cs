@@ -2,6 +2,22 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
+public sealed record SurfaceMiningFilterState(
+    string Reference,
+    bool ForceIncludeReference,
+    double Radius,
+    double MineSellRadius,
+    int ResultLimit,
+    string[] Materials,
+    string PadSize,
+    string Volcanism,
+    string PowerplayPower,
+    string PowerplayObjective,
+    string SystemState,
+    long MinimumDemand,
+    long MaximumDemand
+);
+
 public sealed record SurfaceMiningSearchSnapshot(
     string Reference,
     double Radius,
@@ -61,11 +77,16 @@ public sealed record SurfaceSellSnapshot(
 
 public sealed record SurfaceMiningSystemSnapshot(string System, double DistanceLy, SurfaceBodySnapshot[] Bodies)
 {
+    public string PowerState { get; init; } = "";
+
     public static SurfaceMiningSystemSnapshot From(SurfaceMiningSystemRowViewModel row) =>
-        new(row.System, row.DistanceLy, row.Bodies.Select(SurfaceBodySnapshot.From).ToArray());
+        new(row.System, row.DistanceLy, row.Bodies.Select(SurfaceBodySnapshot.From).ToArray())
+        {
+            PowerState = row.PowerState,
+        };
 
     public SurfaceMiningSystemRowViewModel Restore() =>
-        new(System, DistanceLy, Bodies.Select(body => body.Restore()).ToArray());
+        new(System, DistanceLy, Bodies.Select(body => body.Restore()).ToArray(), PowerState);
 }
 
 public sealed record SurfaceBodySnapshot(string[] Codes, string Details, string[] StationCodes)
