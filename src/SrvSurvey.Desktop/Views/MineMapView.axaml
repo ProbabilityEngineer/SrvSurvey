@@ -35,7 +35,7 @@
   <StackPanel DataContext="{Binding MineMap}" x:DataType="vm:MineMapViewModel" Margin="32" Spacing="20" MaxWidth="{Binding WorkspaceMaxWidth}">
     <StackPanel Spacing="5">
       <TextBlock Classes="eyebrow" Text="ACTIVITIES" />
-      <TextBlock Classes="page-title" Text="Surface Mining" />
+      <TextBlock Classes="page-title" Text="Planetary Mining" />
       <TextBlock Classes="muted" TextWrapping="Wrap"
                  Text="Survey surface mining locations, save their centers, and map mineral deposits from Elite chat commands." />
     </StackPanel>
@@ -524,11 +524,7 @@
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
                 <TextBlock Text="Max. demand"/>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                  <ToggleSwitch IsChecked="{Binding LimitMaximumDemand}" OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Center"/>
-                  <controls:RestoringNumberBox Grid.Column="1" Number="{Binding MaximumDemand}" IsVisible="{Binding LimitMaximumDemand}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
-                  <TextBox Grid.Column="1" IsVisible="{Binding !LimitMaximumDemand}" IsEnabled="False" Text="" MinHeight="32" HorizontalAlignment="Stretch"/>
-                </Grid>
+                <controls:RestoringNumberBox Number="{Binding MaximumDemand}" BlankZero="True" PlaceholderText="Unlimited" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
               </StackPanel>
               <StackPanel Grid.Row="2" Spacing="4">
                 <TextBlock Text="Landing pad"/>

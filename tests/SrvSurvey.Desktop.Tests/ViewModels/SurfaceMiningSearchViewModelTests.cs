@@ -1076,7 +1076,10 @@ public sealed class SurfaceMiningSearchViewModelTests
             "Sell Alpha",
             "10 ly",
             [],
-            [new SurfaceMiningSystemRowViewModel("Miner One", 14.2, [body], "Fortified")],
+            [
+                new SurfaceMiningSystemRowViewModel("Miner Shared", 24.0, [body], "Stronghold"),
+                new SurfaceMiningSystemRowViewModel("Miner Near", 19.4, [body], "Stronghold"),
+            ],
             10,
             500_000
         );
@@ -1084,21 +1087,23 @@ public sealed class SurfaceMiningSearchViewModelTests
             "Sell Beta",
             "15 ly",
             [],
-            [new SurfaceMiningSystemRowViewModel("Miner One", 19.6, [body], "Fortified")],
+            [new SurfaceMiningSystemRowViewModel("Miner Shared", 12.0, [body], "Stronghold")],
             15,
             450_000
         );
 
         PowerplayAcquireClusterViewModel cluster = Assert.Single(PowerplayAcquireClusterViewModel.Group([rowA, rowB]));
-        PowerplayAcquireMiningNode node = Assert.Single(cluster.VisibleMiningSystems);
-        Assert.Equal("Fortified • 14.2 ly", node.Subtitle);
-        Assert.True(node.HasSubtitle);
+        Assert.Equal(["Miner Near", "Miner Shared"], cluster.VisibleMiningSystems.Select(node => node.System).ToArray());
+        Assert.Equal("Stronghold • 19.4 ly", cluster.VisibleMiningSystems[0].Subtitle);
+        Assert.Equal("Stronghold • 24.0 ly", cluster.VisibleMiningSystems[1].Subtitle);
+        Assert.True(cluster.VisibleMiningSystems[0].HasSubtitle);
 
         cluster.SellNodes[1].SelectCommand.Execute(null);
-        Assert.Equal("Fortified • 19.6 ly", node.Subtitle);
+        Assert.Equal("Miner Shared", cluster.VisibleMiningSystems[0].System);
+        Assert.Equal("Stronghold • 12.0 ly", cluster.VisibleMiningSystems[0].Subtitle);
 
         SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
-        Assert.Equal("Fortified", restored.Systems[0].PowerState);
+        Assert.Equal("Stronghold", restored.Systems[0].PowerState);
     }
 
     [Fact]

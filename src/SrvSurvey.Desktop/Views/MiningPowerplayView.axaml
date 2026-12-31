@@ -48,13 +48,9 @@
         <TextBlock Text="Opposing Power"/>
         <ComboBox x:Name="PowerplayOpposingPower" HorizontalAlignment="Stretch" IsEnabled="{Binding Search.CanChoosePowerGoal}" ItemsSource="{Binding Search.OpposingChoices}" SelectedItem="{Binding Search.OpposingPower}"/>
       </StackPanel>
-      <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
-        <TextBlock Text="Primary mineral"/>
-        <views:MiningChipBox DataContext="{Binding Search.PrimaryMineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
-      </StackPanel>
-      <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding Search.IsPlanetaryMining}">
-        <TextBlock Text="Mineral / metal"/>
-        <views:MiningChipBox DataContext="{Binding Search.MineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
+      <StackPanel Grid.Row="2" Spacing="4">
+        <TextBlock Text="Mining type"/>
+        <views:MiningChipBox DataContext="{Binding Search.MiningTypeChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
       </StackPanel>
       <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
         <TextBlock Text="Ring type"/>
@@ -74,9 +70,13 @@
         <controls:RestoringNumberBox Number="{Binding Search.MarketAge}" Minimum="1" Maximum="9999" Width="88" MinHeight="32" VerticalAlignment="Center"/>
         <ComboBox Width="120" VerticalAlignment="Center" ItemsSource="{Binding Search.MarketAgeUnits}" SelectedItem="{Binding Search.MarketAgeUnit}"/>
       </StackPanel>
-      <StackPanel Grid.Row="4" Spacing="4">
-        <TextBlock Text="Mining type"/>
-        <views:MiningChipBox DataContext="{Binding Search.MiningTypeChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
+      <StackPanel Grid.Row="4" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
+        <TextBlock Text="Primary mineral"/>
+        <views:MiningChipBox DataContext="{Binding Search.PrimaryMineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Spacing="4" IsVisible="{Binding Search.IsPlanetaryMining}">
+        <TextBlock Text="Mineral / metal"/>
+        <views:MiningChipBox DataContext="{Binding Search.MineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
       </StackPanel>
       <StackPanel Grid.Row="4" Grid.Column="1" Spacing="4">
         <TextBlock Text="Min. demand"/>
@@ -92,11 +92,7 @@
       </StackPanel>
       <StackPanel Grid.Row="5" Grid.Column="1" Spacing="4">
         <TextBlock Text="Max. demand"/>
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-          <ToggleSwitch IsChecked="{Binding Search.LimitMaximumDemand}" OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Center"/>
-          <controls:RestoringNumberBox Grid.Column="1" Number="{Binding Search.MaximumDemand}" IsVisible="{Binding Search.LimitMaximumDemand}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
-          <TextBox Grid.Column="1" IsVisible="{Binding !Search.LimitMaximumDemand}" IsEnabled="False" Text="" MinHeight="32" HorizontalAlignment="Stretch"/>
-        </Grid>
+        <controls:RestoringNumberBox Number="{Binding Search.MaximumDemand}" BlankZero="True" PlaceholderText="Unlimited" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
       </StackPanel>
       <StackPanel Grid.Row="5" Grid.Column="2" Spacing="4">
         <TextBlock Text="System state"/>

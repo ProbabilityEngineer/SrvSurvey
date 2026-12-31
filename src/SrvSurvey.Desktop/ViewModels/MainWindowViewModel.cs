@@ -1057,7 +1057,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new(SearchNavigationKey, "Search", "Spherical limits and nearby biology"),
                 new(BookmarksNavigationKey, "Bookmarks", "Systems, mining rings, and surface mining maps"),
                 new(MiningNavigationKey, "Mining", "Mining sessions, locations, missions and reports", true),
-                new(MineMapNavigationKey, "Surface Mining", "Saved surface mining locations and deposit maps", true),
+                new(MineMapNavigationKey, "Planetary Mining", "Saved planetary mining locations and deposit maps", true),
                 new(GuardianNavigationKey, "Guardian", "Sites, maps, and Ram Tah", true),
                 new(QuestsNavigationKey, "Quests", "Communications and active objectives", true),
                 new(ColonisationNavigationKey, "Colonization", "Raven Colonial projects", true),

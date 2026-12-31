@@ -119,7 +119,7 @@ public sealed class PowerplayAcquireClusterViewModel : WorkspaceObservable
 
         visibleMiningSystems = miningSystems
             .OrderByDescending(system => system.ConnectsTo(row.Target))
-            .ThenBy(system => system.ConnectsTo(row.Target) ? system.DistanceLy : system.SellPosition)
+            .ThenBy(system => system.ConnectsTo(row.Target) ? system.ActiveDistanceLy : system.SellPosition)
             .ThenBy(system => system.System, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         Changed(nameof(VisibleMiningSystems));
@@ -229,6 +229,7 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
     public string System { get; }
     public double SellPosition { get; }
     public double DistanceLy { get; }
+    public double ActiveDistanceLy => activeDistanceLy;
     public string PowerState { get; }
     public string Subtitle
     {
