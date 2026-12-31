@@ -18,6 +18,8 @@ public sealed record SurfaceMiningSearchSnapshot(
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
     public string Volcanism { get; init; } = "Any";
+    public string PowerplayPower { get; init; } = PowerplayPlan.AnyPower;
+    public string PowerplayObjective { get; init; } = "None";
     public int SurfaceSearchVersion { get; init; }
 }
 

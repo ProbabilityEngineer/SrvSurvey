@@ -102,6 +102,57 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public void PowerplayMeritFiltersDisableDistanceControlsAndPersistInSnapshot()
+    {
+        using var handler = new VolcanismHandler();
+        using var http = new HttpClient(handler);
+        using var model = new SurfaceMiningSearchViewModel(new MiningSearchClient(http));
+
+        Assert.False(model.CanChoosePowerGoal);
+        Assert.False(model.IsPowerplayActive);
+        Assert.True(model.CanChooseDistance);
+        Assert.True(model.CanChooseMineSellDistance);
+        Assert.True(model.ShowStandardResults);
+
+        model.PowerplayObjective = "Acquire";
+        Assert.Equal("None", model.PowerplayObjective);
+
+        model.PowerplayPower = "Aisling Duval";
+        Assert.True(model.CanChoosePowerGoal);
+        Assert.False(model.IsPowerplayActive);
+
+        model.PowerplayObjective = "Acquire";
+        Assert.True(model.IsPowerplayActive);
+        Assert.True(model.IsPowerplayAcquire);
+        Assert.False(model.IsPowerplayCombined);
+        Assert.False(model.ShowStandardResults);
+        Assert.False(model.CanChooseDistance);
+        Assert.False(model.CanChooseMineSellDistance);
+
+        model.PowerplayObjective = "Reinforce";
+        Assert.True(model.IsPowerplayActive);
+        Assert.False(model.IsPowerplayAcquire);
+        Assert.True(model.IsPowerplayCombined);
+        Assert.True(model.CanChooseDistance);
+        Assert.False(model.CanChooseMineSellDistance);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.Equal("Aisling Duval", snapshot.PowerplayPower);
+        Assert.Equal("Reinforce", snapshot.PowerplayObjective);
+
+        model.Reset();
+        Assert.Equal("Any", model.PowerplayPower);
+        Assert.Equal("None", model.PowerplayObjective);
+        Assert.True(model.CanChooseDistance);
+        Assert.True(model.CanChooseMineSellDistance);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.Equal("Aisling Duval", model.PowerplayPower);
+        Assert.Equal("Reinforce", model.PowerplayObjective);
+        Assert.False(model.CanChooseMineSellDistance);
+    }
+
+    [Fact]
     public async Task VolcanismFilterSendsSelectedTypesDisplaysBodyVolcanismAndPersistsInSnapshot()
     {
         using var handler = new VolcanismHandler();
