@@ -48,9 +48,13 @@
         <TextBlock Text="Opposing Power"/>
         <ComboBox x:Name="PowerplayOpposingPower" HorizontalAlignment="Stretch" IsEnabled="{Binding Search.CanChoosePowerGoal}" ItemsSource="{Binding Search.OpposingChoices}" SelectedItem="{Binding Search.OpposingPower}"/>
       </StackPanel>
-      <StackPanel Grid.Row="2" Spacing="4">
-        <TextBlock Text="Mineral / metal"/>
+      <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
+        <TextBlock Text="Primary mineral"/>
         <views:MiningChipBox DataContext="{Binding Search.PrimaryMineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+      <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding Search.IsPlanetaryMining}">
+        <TextBlock Text="Mineral / metal"/>
+        <views:MiningChipBox DataContext="{Binding Search.MineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
       </StackPanel>
       <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
         <TextBlock Text="Ring type"/>
@@ -82,8 +86,8 @@
         <TextBlock Text="Landing pad"/>
         <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Search.PadSizes}" SelectedItem="{Binding Search.PadSize}"/>
       </StackPanel>
-      <StackPanel Grid.Row="5" Spacing="4">
-        <TextBlock Text="Add mineral/metal"/>
+      <StackPanel Grid.Row="5" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
+        <TextBlock Text="Additional minerals"/>
         <views:MiningChipBox DataContext="{Binding Search.MineralChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
       </StackPanel>
       <StackPanel Grid.Row="5" Grid.Column="1" Spacing="4">
