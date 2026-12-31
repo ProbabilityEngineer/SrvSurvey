@@ -130,25 +130,37 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.False(model.CanChooseMineSellDistance);
 
         model.PowerplayObjective = "Reinforce";
+        model.SystemState = "Boom";
         Assert.True(model.IsPowerplayActive);
         Assert.False(model.IsPowerplayAcquire);
         Assert.True(model.IsPowerplayCombined);
         Assert.True(model.CanChooseDistance);
         Assert.False(model.CanChooseMineSellDistance);
 
+        Assert.True(model.LimitMaximumDemand);
+        model.MaximumDemand = 50_000;
+        model.LimitMaximumDemand = false;
+        Assert.Equal(0, model.MaximumDemand);
+        Assert.False(model.LimitMaximumDemand);
+        model.LimitMaximumDemand = true;
+        Assert.Equal(50_000, model.MaximumDemand);
+
         SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
         Assert.Equal("Aisling Duval", snapshot.PowerplayPower);
         Assert.Equal("Reinforce", snapshot.PowerplayObjective);
+        Assert.Equal("Boom", snapshot.SystemState);
 
         model.Reset();
         Assert.Equal("Any", model.PowerplayPower);
         Assert.Equal("None", model.PowerplayObjective);
+        Assert.Equal("Any", model.SystemState);
         Assert.True(model.CanChooseDistance);
         Assert.True(model.CanChooseMineSellDistance);
 
         model.RestoreSnapshot(snapshot, restoreFilters: true);
         Assert.Equal("Aisling Duval", model.PowerplayPower);
         Assert.Equal("Reinforce", model.PowerplayObjective);
+        Assert.Equal("Boom", model.SystemState);
         Assert.False(model.CanChooseMineSellDistance);
     }
 

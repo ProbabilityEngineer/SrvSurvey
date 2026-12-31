@@ -20,6 +20,7 @@ public sealed record SurfaceMiningSearchSnapshot(
     public string Volcanism { get; init; } = "Any";
     public string PowerplayPower { get; init; } = PowerplayPlan.AnyPower;
     public string PowerplayObjective { get; init; } = "None";
+    public string SystemState { get; init; } = "Any";
     public int SurfaceSearchVersion { get; init; }
 }
 

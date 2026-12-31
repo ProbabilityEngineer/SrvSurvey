@@ -373,10 +373,43 @@ public sealed class MiningSearchViewModel(
         get => options.MinimumDemand;
         set { Set(ref options, options with { MinimumDemand = Math.Max(0, value) }); }
     }
+    private long lastLimitedMaximumDemand = 90_000;
+
     public long MaximumDemand
     {
         get => options.MaximumDemand;
-        set { Set(ref options, options with { MaximumDemand = Math.Max(0, value) }); }
+        set
+        {
+            long next = Math.Max(0, value);
+            if (next > 0)
+            {
+                lastLimitedMaximumDemand = next;
+            }
+            if (Set(ref options, options with { MaximumDemand = next }))
+            {
+                Changed(nameof(LimitMaximumDemand));
+            }
+        }
+    }
+
+    public bool LimitMaximumDemand
+    {
+        get => MaximumDemand > 0;
+        set
+        {
+            if (!value)
+            {
+                if (MaximumDemand > 0)
+                {
+                    lastLimitedMaximumDemand = MaximumDemand;
+                }
+                MaximumDemand = 0;
+            }
+            else if (MaximumDemand == 0)
+            {
+                MaximumDemand = lastLimitedMaximumDemand > 0 ? lastLimitedMaximumDemand : 90_000;
+            }
+        }
     }
     public int ResultLimit
     {

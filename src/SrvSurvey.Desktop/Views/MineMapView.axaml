@@ -524,7 +524,10 @@
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
                 <TextBlock Text="Max. demand"/>
-                <controls:RestoringNumberBox Number="{Binding MaximumDemand}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <ToggleSwitch IsChecked="{Binding LimitMaximumDemand}" OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Center"/>
+                  <controls:RestoringNumberBox Grid.Column="1" Number="{Binding MaximumDemand}" IsEnabled="{Binding LimitMaximumDemand}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
+                </Grid>
               </StackPanel>
               <StackPanel Grid.Row="2" Spacing="4">
                 <TextBlock Text="Landing pad"/>
@@ -548,6 +551,10 @@
               <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
                 <TextBlock Text="Power goal"/>
                 <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding CanChoosePowerGoal}" ItemsSource="{Binding PowerplayObjectives}" SelectedItem="{Binding PowerplayObjective}"/>
+              </StackPanel>
+              <StackPanel Grid.Row="3" Grid.Column="2" Spacing="4" IsEnabled="{Binding IsPowerplayActive}">
+                <TextBlock Text="System state"/>
+                <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding IsPowerplayActive}" ItemsSource="{Binding FactionStates}" SelectedItem="{Binding SystemState}"/>
               </StackPanel>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">

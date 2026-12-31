@@ -309,9 +309,11 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string padSize = "Any";
     private long minimumDemand;
     private long maximumDemand = 90_000;
+    private long lastLimitedMaximumDemand = 90_000;
     private string volcanism = "Any";
     private string powerplayPower = PowerplayPlan.AnyPower;
     private string powerplayObjective = NoPowerplayObjective;
+    private string systemState = "Any";
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
@@ -353,6 +355,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
 
     public static IReadOnlyList<string> PowerplayObjectives { get; } =
     [NoPowerplayObjective, "Acquire", "Reinforce", "Undermine"];
+
+    public static IReadOnlyList<string> FactionStates => MiningSearchViewModel.FactionStates;
 
     public ICommand SearchCommand { get; }
     public ICommand ResetCommand { get; }
@@ -439,6 +443,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             Volcanism = "Any";
             PowerplayPower = PowerplayPlan.AnyPower;
             PowerplayObjective = NoPowerplayObjective;
+            SystemState = "Any";
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
@@ -490,6 +495,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             Volcanism = Volcanism,
             PowerplayPower = PowerplayPower,
             PowerplayObjective = PowerplayObjective,
+            SystemState = SystemState,
             SurfaceSearchVersion = 1,
         };
 
@@ -514,6 +520,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                     Volcanism = snapshot.Volcanism;
                     PowerplayPower = snapshot.PowerplayPower;
                     PowerplayObjective = snapshot.PowerplayObjective;
+                    SystemState = snapshot.SystemState;
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }
@@ -574,6 +581,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             Volcanism,
             PowerplayPower,
             PowerplayObjective,
+            SystemState,
             MinimumDemand,
             MaximumDemand,
             MaximumAge,
@@ -593,6 +601,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(Volcanism)
                 or nameof(PowerplayPower)
                 or nameof(PowerplayObjective)
+                or nameof(SystemState)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
@@ -739,6 +748,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         set => Set(ref volcanism, string.IsNullOrWhiteSpace(value) ? "Any" : value);
     }
 
+    public string SystemState
+    {
+        get => systemState;
+        set => Set(ref systemState, string.IsNullOrWhiteSpace(value) ? "Any" : value);
+    }
+
     public long MinimumDemand
     {
         get => minimumDemand;
@@ -748,7 +763,38 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     public long MaximumDemand
     {
         get => maximumDemand;
-        set => Set(ref maximumDemand, Math.Max(0, value));
+        set
+        {
+            long next = Math.Max(0, value);
+            if (next > 0)
+            {
+                lastLimitedMaximumDemand = next;
+            }
+            if (Set(ref maximumDemand, next))
+            {
+                Changed(nameof(LimitMaximumDemand));
+            }
+        }
+    }
+
+    public bool LimitMaximumDemand
+    {
+        get => MaximumDemand > 0;
+        set
+        {
+            if (!value)
+            {
+                if (MaximumDemand > 0)
+                {
+                    lastLimitedMaximumDemand = MaximumDemand;
+                }
+                MaximumDemand = 0;
+            }
+            else if (MaximumDemand == 0)
+            {
+                MaximumDemand = lastLimitedMaximumDemand > 0 ? lastLimitedMaximumDemand : 90_000;
+            }
+        }
     }
 
     public string Status
@@ -794,6 +840,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         bool useStandalonePowerplay = IsPowerplayActive && ReferenceEquals(SellMarketRules, SurfaceSellMarketRules.Open);
         string powerplayPowerSnapshot = PowerplayPower;
         string powerplayObjectiveSnapshot = PowerplayObjective;
+        string systemStateSnapshot = SystemState;
         bool powerplayAcquireSnapshot = IsPowerplayAcquire;
         return session.RunAndCaptureAsync(
             async token =>
@@ -811,6 +858,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         PowerplayPlan.AnyPower
                     )
                     {
+                        States = [systemStateSnapshot],
                         ForceIncludeReference = activeRequest.ForceIncludeReference,
                         ResultLimit = activeRequest.ResultLimit,
                         MinimumDemand = activeRequest.MinimumDemand,
