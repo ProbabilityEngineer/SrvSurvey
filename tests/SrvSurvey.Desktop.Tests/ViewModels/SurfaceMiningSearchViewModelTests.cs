@@ -1037,6 +1037,9 @@ public sealed class SurfaceMiningSearchViewModelTests
                 first.PowerplayPower = "Arissa Lavigny-Duval";
                 first.PowerplayObjective = "Acquire";
                 first.SystemState = "Boom";
+                first.LimitMarketAge = true;
+                first.MarketAge = 12;
+                first.MarketAgeUnit = "Hours";
                 first.MinimumDemand = 1500;
                 first.LimitMaximumDemand = false;
             }
@@ -1055,9 +1058,16 @@ public sealed class SurfaceMiningSearchViewModelTests
             Assert.Equal("Arissa Lavigny-Duval", reopened.PowerplayPower);
             Assert.Equal("Acquire", reopened.PowerplayObjective);
             Assert.Equal("Boom", reopened.SystemState);
+            Assert.True(reopened.LimitMarketAge);
+            Assert.Equal(12, reopened.MarketAge);
+            Assert.Equal("Hours", reopened.MarketAgeUnit);
+            Assert.Equal(TimeSpan.FromHours(12), reopened.MaximumAge);
             Assert.Equal(1500, reopened.MinimumDemand);
             Assert.Equal(0, reopened.MaximumDemand);
             Assert.False(reopened.LimitMaximumDemand);
+
+            reopened.LimitMarketAge = false;
+            Assert.Null(reopened.MaximumAge);
         }
         finally
         {

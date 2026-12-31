@@ -16,7 +16,12 @@ public sealed record SurfaceMiningFilterState(
     string SystemState,
     long MinimumDemand,
     long MaximumDemand
-);
+)
+{
+    public bool LimitMarketAge { get; init; } = true;
+    public int MarketAge { get; init; } = 2;
+    public string MarketAgeUnit { get; init; } = "Days";
+}
 
 public sealed record SurfaceMiningSearchSnapshot(
     string Reference,
@@ -37,6 +42,9 @@ public sealed record SurfaceMiningSearchSnapshot(
     public string PowerplayPower { get; init; } = PowerplayPlan.AnyPower;
     public string PowerplayObjective { get; init; } = "None";
     public string SystemState { get; init; } = "Any";
+    public bool LimitMarketAge { get; init; } = true;
+    public int MarketAge { get; init; } = 2;
+    public string MarketAgeUnit { get; init; } = "Days";
     public int SurfaceSearchVersion { get; init; }
 }
 

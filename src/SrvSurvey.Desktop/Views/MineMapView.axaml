@@ -490,7 +490,7 @@
       <TabItem Header="Search">
         <ScrollViewer Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="16" DataContext="{Binding SurfaceSearch}" x:DataType="vm:SurfaceMiningSearchViewModel">
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
               <StackPanel Spacing="4">
                 <TextBlock Text="Reference system"/>
                 <controls:SystemNameEntry x:Name="SurfaceSearchReference" Text="{Binding Reference, Mode=TwoWay}"/>
@@ -552,6 +552,12 @@
               <StackPanel Grid.Row="3" Grid.Column="2" Spacing="4" IsEnabled="{Binding IsPowerplayActive}">
                 <TextBlock Text="System state"/>
                 <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding IsPowerplayActive}" ItemsSource="{Binding FactionStates}" SelectedItem="{Binding SystemState}"/>
+              </StackPanel>
+              <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Max age" VerticalAlignment="Center"/>
+                <ToggleSwitch IsChecked="{Binding LimitMarketAge}" OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Center"/>
+                <controls:RestoringNumberBox Number="{Binding MarketAge}" Minimum="1" Maximum="9999" Width="88" MinHeight="32" VerticalAlignment="Center"/>
+                <ComboBox Width="120" VerticalAlignment="Center" ItemsSource="{Binding MarketAgeUnits}" SelectedItem="{Binding MarketAgeUnit}"/>
               </StackPanel>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
