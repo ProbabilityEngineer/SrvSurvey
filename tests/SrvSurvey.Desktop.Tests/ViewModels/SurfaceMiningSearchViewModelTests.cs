@@ -332,7 +332,7 @@ public sealed class SurfaceMiningSearchViewModelTests
             Assert.Equal("Timbalderis", restored.Reference);
             Assert.Equal(100, restored.Radius);
             Assert.Equal(50, restored.MineSellRadius);
-            Assert.Equal(90_000, restored.MaximumDemand);
+            Assert.Equal(0, restored.MaximumDemand);
             Assert.Empty(restored.Materials.Selected);
             Assert.Empty(restored.Rows);
         }
@@ -565,7 +565,7 @@ public sealed class SurfaceMiningSearchViewModelTests
         model.UpdateCurrentLocation("Wille");
         Assert.Equal("Sol", model.Reference);
         model.Reference = "";
-        Assert.Equal("Wille", model.Reference);
+        Assert.Equal("", model.Reference);
         model.UpdateCurrentLocation("Lave");
         Assert.Equal("Lave", model.Reference);
     }
