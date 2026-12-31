@@ -187,8 +187,12 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
 
     private SurfaceMiningSearchViewModel CreateSurfaceSearch(MiningSearchClient client)
     {
-        var search = new SurfaceMiningSearchViewModel(client);
+        var search = new SurfaceMiningSearchViewModel(client, maximumResults: 10);
         search.ConfigureCache(miningSearchCache);
+        if (!search.HasSavedState)
+        {
+            search.ApplyFreshInstallDefaults();
+        }
         search.UpdateCurrentLocation(currentSystem);
         return search;
     }

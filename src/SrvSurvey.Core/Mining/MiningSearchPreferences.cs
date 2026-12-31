@@ -27,8 +27,8 @@ public sealed record MiningSearchPreferences
     public bool LargePads { get; init; }
     public int MaximumAgeDays { get; init; } = 2;
     public long MinimumDemand { get; init; }
-    public long MaximumDemand { get; init; } = 90_000;
-    public int ResultLimit { get; init; } = 30;
+    public long MaximumDemand { get; init; }
+    public int ResultLimit { get; init; } = 10;
     public string PlatinumMode { get; init; } = "Spots++";
     public string StationType { get; init; } = "";
     public IReadOnlyList<string> MarketStationTypes { get; init; } = [];

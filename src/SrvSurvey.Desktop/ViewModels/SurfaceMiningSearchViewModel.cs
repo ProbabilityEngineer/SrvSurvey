@@ -354,7 +354,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             "Mineral / metal",
             new[] { MiningMaterialSelection.Any }.Concat(PlanetaryMiningPlan.Materials).ToArray(),
             "",
-            [MiningMaterialSelection.Any]
+            [MiningMaterialSelection.Any],
+            options: new(ShowFullNames: true)
         );
 
     public static IReadOnlyList<string> PadSizes { get; } = MiningSearchViewModel.PadSizes;
@@ -471,6 +472,19 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         Status = IdleStatus;
     }
 
+    public bool HasSavedState { get; private set; }
+
+    public void ApplyFreshInstallDefaults()
+    {
+        session.Restore(() =>
+        {
+            ResultLimit = Math.Min(10, maximumResults);
+            MineSellRadius = 30;
+            MaximumDemand = 0;
+            HideIrrelevantMaterialTags = true;
+        });
+    }
+
     public void ConfigureCache(IMiningSearchResultStore cache, string workspace = "surface", bool restoreLast = true)
     {
         session.Store?.HideIrrelevantMaterialTagsChanged -= SyncHideIrrelevantTags;
@@ -478,10 +492,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         cache.HideIrrelevantMaterialTagsChanged += SyncHideIrrelevantTags;
         HideIrrelevantTagsChanged = value => cache.HideIrrelevantMaterialTags = value;
         HideIrrelevantMaterialTags = cache.HideIrrelevantMaterialTags;
+        HasSavedState = false;
         if (restoreLast)
         {
             if (session.LoadLast() is { } last)
             {
+                HasSavedState = true;
                 RestoreSnapshotCore(last, restoreFilters: true);
                 if (workspace == "surface" && last.SurfaceSearchVersion != 1)
                 {
@@ -494,6 +510,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 && cache.Load<SurfaceMiningFilterState>(workspace + "-filters", "current") is { } savedFilters
             )
             {
+                HasSavedState = true;
                 session.Restore(() => ApplyFilterState(savedFilters));
                 if (!string.IsNullOrWhiteSpace(Reference))
                 {

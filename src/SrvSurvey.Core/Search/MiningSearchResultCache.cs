@@ -23,7 +23,7 @@ public sealed class MiningSearchResultCache(string dataDirectory) : IMiningSearc
 
     public bool HideIrrelevantMaterialTags
     {
-        get => hideIrrelevantMaterialTags ??= Load<bool>("mining-display", "hide-irrelevant");
+        get => hideIrrelevantMaterialTags ??= Load<bool?>("mining-display", "hide-irrelevant") ?? true;
         set
         {
             if (HideIrrelevantMaterialTags == value)

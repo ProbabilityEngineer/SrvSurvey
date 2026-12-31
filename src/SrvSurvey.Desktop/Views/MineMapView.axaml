@@ -510,7 +510,7 @@
               <StackPanel Grid.Column="2" Spacing="4">
                 <TextBlock Text="Search results"/>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Slider Minimum="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ResultLimit}"/>
+                  <Slider Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ResultLimit}"/>
                   <TextBlock Grid.Column="1" VerticalAlignment="Center" MinWidth="28" Text="{Binding ResultLimit, StringFormat={}{0:0}}"/>
                 </Grid>
               </StackPanel>

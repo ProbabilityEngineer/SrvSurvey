@@ -906,7 +906,8 @@ public sealed class MiningSearchViewModel(
             "Mineral / metal",
             PowerplayMineralChoices,
             MiningMaterialSelection.Default,
-            [MiningMaterialSelection.Default, MiningMaterialSelection.Any]
+            [MiningMaterialSelection.Default, MiningMaterialSelection.Any],
+            options: new(ShowFullNames: true)
         );
     private readonly MiningChipBoxViewModel miningTypeChips = new(
         "Mining type",
