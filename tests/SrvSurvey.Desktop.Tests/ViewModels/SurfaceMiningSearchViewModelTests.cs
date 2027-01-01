@@ -1075,6 +1075,34 @@ public sealed class SurfaceMiningSearchViewModelTests
 
             reopened.LimitMarketAge = false;
             Assert.Null(reopened.MaximumAge);
+
+            reopened.MaximumAge = TimeSpan.FromHours(6);
+            Assert.True(reopened.LimitMarketAge);
+            Assert.Equal(6, reopened.MarketAge);
+            Assert.Equal("Hours", reopened.MarketAgeUnit);
+            reopened.Reset();
+            Assert.Equal(TimeSpan.FromDays(2), reopened.MaximumAge);
+
+            reopened.MarketAge = 9999;
+            reopened.MarketAgeUnit = "Years";
+            var filter = new MiningImportFilter(["Monazite"], 0, 0, reopened.MaximumAge, "Any");
+            var quote = new MiningMarketResult(
+                "Sol",
+                "Station",
+                "Coriolis",
+                0,
+                100,
+                500_000,
+                1000,
+                0,
+                DateTimeOffset.UtcNow,
+                1,
+                true
+            )
+            {
+                Commodity = "Monazite",
+            };
+            Assert.True(filter.MatchesFallback(quote));
         }
         finally
         {
