@@ -296,6 +296,13 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         StationAscending,
     }
 
+    private enum ResultsLayout
+    {
+        Standard,
+        PowerplayCombined,
+        PowerplayAcquire,
+    }
+
     private sealed class SearchProgress(Action<SurfaceSellSearchProgress> report) : IProgress<SurfaceSellSearchProgress>
     {
         public void Report(SurfaceSellSearchProgress value) => report(value);
@@ -328,6 +335,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
+    private bool referenceFollowsCommander = true;
+    private bool updatingCommanderReference;
+    private ResultsLayout activeResultsLayout;
+    private readonly Lock filterSaveGate = new();
+    private Timer? filterSaveTimer;
+    private (IMiningSearchResultStore Store, string Workspace, SurfaceMiningFilterState State)? pendingFilterSave;
     private SellRowSort sellRowSort;
     private IReadOnlyList<SurfaceSellRowViewModel> rows = [];
     private IReadOnlyList<PowerplayAcquireClusterViewModel> acquireClusters = [];
@@ -404,6 +417,10 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         get => reference;
         set
         {
+            if (!updatingCommanderReference && !session.IsRestoring)
+            {
+                referenceFollowsCommander = false;
+            }
             string next = session.Reference.Edit(value, out bool refilled);
             if (!Set(ref reference, next) && refilled)
             {
@@ -468,7 +485,16 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             MarketAgeUnit = "Days";
             MinimumDemand = 0;
             MaximumDemand = 0;
-            Reference = session.Reference.CurrentSystem;
+            referenceFollowsCommander = true;
+            updatingCommanderReference = true;
+            try
+            {
+                Reference = session.Reference.CurrentSystem;
+            }
+            finally
+            {
+                updatingCommanderReference = false;
+            }
             Rows = [];
             Status = IdleStatus;
         });
@@ -521,7 +547,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             {
                 HasSavedState = true;
                 session.Restore(() => ApplyFilterState(savedFilters));
-                if (!string.IsNullOrWhiteSpace(Reference))
+                referenceFollowsCommander = savedFilters.FollowsCommander;
+                if (savedFilters.FollowsCommander)
+                {
+                    session.Reference.Follow();
+                }
+                else if (!string.IsNullOrWhiteSpace(Reference))
                 {
                     session.Reference.Pin();
                 }
@@ -556,6 +587,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             LimitMarketAge = LimitMarketAge,
             MarketAge = MarketAge,
             MarketAgeUnit = MarketAgeUnit,
+            FollowsCommander = referenceFollowsCommander,
         };
 
     private void ApplyFilterState(SurfaceMiningFilterState state)
@@ -589,7 +621,34 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             return;
         }
 
-        session.Store.Save(session.Workspace + "-filters", "current", ExportFilterState());
+        SurfaceMiningFilterState snapshot = ExportFilterState();
+        lock (filterSaveGate)
+        {
+            pendingFilterSave = (session.Store, session.Workspace, snapshot);
+            if (filterSaveTimer is null)
+            {
+                filterSaveTimer = new Timer(_ => FlushFilterState(), null, 250, Timeout.Infinite);
+            }
+            else
+            {
+                filterSaveTimer.Change(250, Timeout.Infinite);
+            }
+        }
+    }
+
+    private void FlushFilterState()
+    {
+        (IMiningSearchResultStore Store, string Workspace, SurfaceMiningFilterState State)? pending;
+        lock (filterSaveGate)
+        {
+            pending = pendingFilterSave;
+            pendingFilterSave = null;
+        }
+
+        if (pending is { } item)
+        {
+            item.Store.Save(item.Workspace + "-filters", "current", item.State);
+        }
     }
 
     private void SyncHideIrrelevantTags(bool value) => HideIrrelevantMaterialTags = value;
@@ -657,6 +716,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }
+                activeResultsLayout = CurrentFilterLayout;
                 Rows = snapshot.Rows.Select(row => row.Restore()).ToArray();
                 Status = MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
             },
@@ -706,8 +766,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         {
             Reference = normalizedReference,
             ForceIncludeReference,
-            Radius,
-            MineSellRadius,
+            Radius = IsPowerplayAcquire ? 0d : Radius,
             ResultLimit,
             Materials = sortedMaterials,
             PadSize,
@@ -761,7 +820,16 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     {
         if (session.Reference.Move(system, Reference, out string next))
         {
-            Reference = next;
+            referenceFollowsCommander = true;
+            updatingCommanderReference = true;
+            try
+            {
+                Reference = next;
+            }
+            finally
+            {
+                updatingCommanderReference = false;
+            }
         }
     }
 
@@ -781,13 +849,24 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     public string DistanceWarning => CanChooseDistance ? MiningDistanceWarning.For(Radius) : "";
     public bool HasDistanceWarning => DistanceWarning.Length > 0;
     public bool CanChoosePowerGoal =>
-        !PowerplayPower.Equals(PowerplayPlan.AnyPower, StringComparison.OrdinalIgnoreCase);
+        !PowerplayPower.Equals(PowerplayPlan.AnyPower, StringComparison.OrdinalIgnoreCase)
+        && !PowerplayPower.Equals(PowerplayPlan.NoPower, StringComparison.OrdinalIgnoreCase);
     public bool IsPowerplayActive =>
         CanChoosePowerGoal && !PowerplayObjective.Equals(NoPowerplayObjective, StringComparison.OrdinalIgnoreCase);
     public bool IsPowerplayAcquire =>
         IsPowerplayActive && PowerplayObjective.Equals("Acquire", StringComparison.OrdinalIgnoreCase);
     public bool IsPowerplayCombined => IsPowerplayActive && !IsPowerplayAcquire;
-    public bool ShowStandardResults => !IsPowerplayActive;
+    private ResultsLayout CurrentFilterLayout =>
+        (IsPowerplayAcquire, IsPowerplayCombined) switch
+        {
+            (true, _) => ResultsLayout.PowerplayAcquire,
+            (false, true) => ResultsLayout.PowerplayCombined,
+            _ => ResultsLayout.Standard,
+        };
+    private ResultsLayout DisplayedResultsLayout => HasRows ? activeResultsLayout : CurrentFilterLayout;
+    public bool ShowAcquireResults => DisplayedResultsLayout == ResultsLayout.PowerplayAcquire;
+    public bool ShowCombinedResults => DisplayedResultsLayout == ResultsLayout.PowerplayCombined;
+    public bool ShowStandardResults => DisplayedResultsLayout == ResultsLayout.Standard;
     public bool CanChooseDistance => !IsPowerplayAcquire;
     public bool CanChooseMineSellDistance => !IsPowerplayActive;
 
@@ -830,6 +909,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         Changed(nameof(IsPowerplayActive));
         Changed(nameof(IsPowerplayAcquire));
         Changed(nameof(IsPowerplayCombined));
+        Changed(nameof(ShowAcquireResults));
+        Changed(nameof(ShowCombinedResults));
         Changed(nameof(ShowStandardResults));
         Changed(nameof(CanChooseDistance));
         Changed(nameof(CanChooseMineSellDistance));
@@ -1023,6 +1104,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 ApplyTagVisibility();
                 Changed(nameof(HasRows));
                 Changed(nameof(AcquireClusters));
+                Changed(nameof(ShowAcquireResults));
+                Changed(nameof(ShowCombinedResults));
+                Changed(nameof(ShowStandardResults));
             }
         }
     }
@@ -1043,9 +1127,11 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         string powerplayObjectiveSnapshot = PowerplayObjective;
         string systemStateSnapshot = SystemState;
         bool powerplayAcquireSnapshot = IsPowerplayAcquire;
+        ResultsLayout searchLayout = CurrentFilterLayout;
         return session.RunAndCaptureAsync(
             async token =>
             {
+                session.Publish(() => activeResultsLayout = searchLayout, token);
                 SurfaceSellSearchRequest activeRequest = request;
                 bool activeDistanceSort = defaultDistanceSort;
                 string noSellMessage = NoSellStationsMessage;
@@ -1246,6 +1332,14 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
 
     public void Dispose()
     {
+        Timer? timer;
+        lock (filterSaveGate)
+        {
+            timer = filterSaveTimer;
+            filterSaveTimer = null;
+        }
+        timer?.Dispose();
+        FlushFilterState();
         session.Store?.HideIrrelevantMaterialTagsChanged -= SyncHideIrrelevantTags;
         session.Dispose();
     }

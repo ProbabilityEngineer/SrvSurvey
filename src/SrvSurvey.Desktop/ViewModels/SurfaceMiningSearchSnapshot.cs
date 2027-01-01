@@ -21,6 +21,7 @@ public sealed record SurfaceMiningFilterState(
     public bool LimitMarketAge { get; init; } = true;
     public int MarketAge { get; init; } = 2;
     public string MarketAgeUnit { get; init; } = "Days";
+    public bool FollowsCommander { get; init; }
 }
 
 public sealed record SurfaceMiningSearchSnapshot(
