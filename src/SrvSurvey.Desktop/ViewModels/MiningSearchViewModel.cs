@@ -843,6 +843,7 @@ public sealed class MiningSearchViewModel(
     public IReadOnlyList<string> RingMinerals => IsPlanetaryMining ? PlanetaryMineralChoices : RingMineralChoices;
     private bool primaryMineralHooked;
     private bool syncingPrimaryMineral;
+    private bool syncingMineralCatalogue;
     private readonly MiningChipBoxViewModel primaryMineralChips = new(
         "Mineral / metal",
         RingMineralChoices,
@@ -2869,13 +2870,21 @@ public sealed class MiningSearchViewModel(
             {
                 Mineral = current;
             }
-            if (surface)
+            syncingMineralCatalogue = true;
+            try
             {
-                MineralChips.ReplaceChoices(SurfaceMinerals, MiningMaterialSelection.Any);
+                if (surface)
+                {
+                    MineralChips.ReplaceChoices(SurfaceMinerals, MiningMaterialSelection.Any);
+                }
+                else
+                {
+                    MineralChips.ReplaceChoices(PowerplayMinerals, MiningMaterialSelection.Default);
+                }
             }
-            else
+            finally
             {
-                MineralChips.ReplaceChoices(PowerplayMinerals, MiningMaterialSelection.Default);
+                syncingMineralCatalogue = false;
             }
         }
 
@@ -3089,9 +3098,14 @@ public sealed class MiningSearchViewModel(
         MiningTypeChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
         MineralChips.Selected.CollectionChanged += (_, _) =>
         {
+            if (syncingMineralCatalogue)
+            {
+                return;
+            }
             if (IsPlanetaryMining && !Session.IsRestoring && !IsAny(Mineral))
             {
                 Mineral = AnyPower;
+                return;
             }
             TryRestorePowerplaySearch();
         };
